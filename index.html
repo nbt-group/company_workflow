@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow</title>
+<link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f6f7f9;color:#0f172a;font:15px/1.5 "Segoe UI",Inter,system-ui,sans-serif}
+  [hidden]{display:none!important}
+  form{max-width:340px;margin:14vh auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:16px}
+  form h1{font-size:22px;margin:0 0 18px}
+  input,button{width:100%;font:inherit;padding:11px 12px;margin-bottom:10px;border-radius:10px;border:1px solid #d1d5db;background:#fff;color:#0f172a}
+  form button{background:#0f172a;color:#fff;border-color:#0f172a;cursor:pointer}
+  #msg{color:#b91c1c;font-size:13px;margin:0}
+  .demo{color:#64748b;font-size:13px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 24px;background:#fff;border-bottom:1px solid #e5e7eb}
+  #guide{width:auto;margin:0;padding:5px 8px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;font:inherit;font-size:18px;font-weight:700;color:inherit;cursor:pointer}
+  header div{font-size:13px;color:#64748b}
+  header button{width:auto;margin:0 0 0 10px;padding:6px 14px;cursor:pointer}
+  main{max-width:860px;margin:0 auto;padding:32px 14px 60px}
+  .intro{text-align:center;margin-bottom:24px}
+  .intro h2{margin:0;font-size:26px}
+  .intro p{margin:6px 0 0;color:#64748b}
+  #guideTools button{margin:0 4px 0 0;font-size:13px}
+  header button.active{background:#0f172a;color:#fff}
+  .tools{display:flex;gap:8px;margin-top:12px}
+  .tools button,.add{width:auto;margin:0;padding:6px 14px;font-size:13px;cursor:pointer}
+  .add{display:block;margin:18px auto 0;border-style:dashed}
+  dialog{width:min(440px,94vw);border:1px solid #e5e7eb;border-radius:14px;padding:22px}
+  dialog::backdrop{background:#0f172a66}
+  dialog form{max-width:none;margin:0;padding:0;border:0}
+  dialog label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+  dialog input,dialog select,dialog textarea{width:100%;font:inherit;padding:9px;border:1px solid #d1d5db;border-radius:8px;margin-top:3px;background:#fff}
+  dialog .actions{display:flex;gap:8px}
+  #cancel{background:#fff;color:#0f172a}
+
+  body{background:#fff}
+  header{position:sticky;top:0;z-index:5}
+  main{max-width:720px;margin:0 auto;padding:28px 16px 80px}
+  .stage>h3{display:none}
+  .line-title+.stage>.step:first-of-type::before{top:30px}
+  .step{position:relative;display:flex;flex-direction:column;align-items:center;padding:11px 0}
+  .step::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 1px);border-left:2px solid #d5dbe5}
+  .stage:first-child>.step:first-of-type::before{top:30px}
+  .stage:last-child>.step:last-child::before{bottom:auto;height:30px}
+  .node{position:relative;display:flex;align-items:center;gap:9px;max-width:100%;min-height:42px;padding:7px 18px;background:#fff;border:1px solid #cbd5e1;border-radius:99px;cursor:pointer}
+  .node:hover,.node.on{border-color:#2563eb;background:#f5f8ff}
+  .ic{flex:none;display:flex;color:#2563eb}
+  .ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .node small{display:none}
+  .row{display:flex;align-items:center;gap:8px}
+  button.ttl{width:auto;margin:0;padding:0;border:0;background:none;font:inherit;font-weight:650;color:inherit;cursor:pointer}
+  .owner{display:block;font-size:11px;line-height:1.2;color:#64748b}
+  a.go{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#eaf1ff;color:#2563eb}
+  a.go:hover,a.go:focus-visible{background:#2563eb;color:#fff}
+  a.go svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .helpers{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px;padding:2px 6px;background:#fff}
+  .pair{display:flex;align-items:center;gap:4px}
+  .helper{width:auto;margin:0;padding:2px 11px;font-size:12px;border-radius:99px;border:1px dashed #cbd5e1;color:#475569;cursor:pointer}
+  .branches{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);overflow-x:auto}
+  .lane{position:relative;display:flex;flex-direction:column;padding:0 6px}
+  .lane>.step:last-child{flex:1;justify-content:flex-start}
+  .lane::before,.lane::after{content:"";position:absolute;left:0;right:0;border-top:2px solid #d5dbe5}
+  .lane::before{top:0}.lane::after{bottom:0}
+  .lane:first-child::before,.lane:first-child::after{left:50%}
+  .lane:last-child::before,.lane:last-child::after{right:50%}
+  .name{position:relative;display:block;width:max-content;margin:8px auto 0;padding:0 8px;background:#fff;font-size:13px;font-weight:700;color:#64748b}
+  .detail{position:relative;width:min(440px,100%);margin-top:10px;padding:18px 20px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;overflow-wrap:anywhere}
+  .detail h3{margin:0 0 4px}
+  .detail h4{margin:16px 0 4px;font-size:14px}
+  .detail p{margin:0;color:#475569}
+  .detail ol{margin:0;padding-left:20px}
+  .open{color:#2563eb;font-weight:600}
+  .x{float:right;width:auto;margin:0;padding:3px 10px;font-size:13px;cursor:pointer}
+  body{background:#f4f6f9}
+  .node{width:420px;gap:14px;padding:12px 22px 12px 12px;border-radius:16px;text-align:left}
+  .node>span:last-child{flex:1;min-width:0}
+  .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 13%,#fff);color:var(--c)}
+  .ic svg{width:24px;height:24px}
+  .node small{display:block;font-size:13px;line-height:1.35;color:#64748b}
+  button.ttl{font-size:17px}
+  .lane .node{width:100%;max-width:330px}
+  .helpers,.name{background:#f4f6f9}
+  .helper{background:#fff;font-size:13px;padding:4px 13px}
+  @media(max-width:600px){.lane .node{flex-direction:column;text-align:center;padding:10px 6px;gap:6px}.lane .row{justify-content:center}.lane .node small{display:none}}
+  header{flex-wrap:wrap}
+  #tabs{display:flex;gap:4px;margin-right:auto}
+  header #tabs button{width:auto;margin:0;border:0;padding:7px 14px;cursor:pointer;font-size:14px;color:#475569}
+  header #tabs button.active{background:#0f172a;color:#fff}
+  #wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;max-width:1140px;margin:0 auto;padding:0 16px}
+  #wrap>main{width:100%;padding-left:0;padding-right:0}
+  .hint{padding:18px 20px;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;margin:0}
+  #wrap.wide{grid-template-columns:minmax(0,760px);justify-content:center}
+  #wrap.wide #side{display:none}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0;align-items:start}
+  .group{background:#fff;border:1px solid #e2e8f0;border-top:5px solid var(--c);border-radius:14px;padding:12px;box-shadow:0 8px 22px #0f172a14;height:180px;overflow-y:auto}
+  .group h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px;color:#0f172a}
+  .group h3 svg{box-sizing:content-box;flex:none;width:18px;height:18px;padding:7px;border-radius:10px;background:var(--c);fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .group .tool a::after{content:" ↗"}
+  .tool{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;margin-bottom:6px}
+  .tool a{flex:1;color:#2563eb;font-weight:600;text-decoration:none}
+  .tool button{width:auto;margin:0;padding:3px 10px;font-size:12px;cursor:pointer}
+  @media(max-width:900px){
+    #wrap{display:block}
+  }
+  #wrap:not(.wide){max-width:none}
+  #wrap:not(.wide) #flow{overflow:hidden;padding:0;cursor:grab;touch-action:none;user-select:none}
+  #wrap #flow.dragging,#flow.dragging *{cursor:grabbing}
+  .pan{position:relative;max-width:760px;margin:0 auto;padding:28px 0 60px}
+  #wrap:not(.wide){display:block;padding:0}
+  #wrap:not(.wide) #flow{max-width:none;width:100%;margin:0}
+  .row{flex-wrap:wrap}
+  .links{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+  .lane .links{justify-content:center}
+  a.chip{padding:2px 10px;border-radius:99px;background:#eaf1ff;color:#2563eb;font-size:12px;font-weight:600;text-decoration:none}
+  a.chip:hover{background:#2563eb;color:#fff}
+  .f{cursor:text;border:1px dashed #cbd5e1;border-radius:8px;padding:4px 8px}
+  .f:hover{border-color:#2563eb;background:#f5f8ff}
+  .tip{font-size:12px}
+  .editor input,.editor textarea,.lr input{width:100%;font:inherit;padding:7px 9px;margin:0;border:1px solid #cbd5e1;border-radius:8px}
+  .editor .actions{display:flex;gap:8px;margin:6px 0}
+  .editor button,.lr button,.more{width:auto;margin:0;padding:5px 12px;font-size:13px;cursor:pointer}
+  .lr{display:grid;grid-template-columns:2fr 3fr auto;gap:6px;margin-bottom:6px}
+  .more{margin-bottom:12px}
+  dialog label{margin-bottom:6px}
+  #fMore{margin:4px 0 12px}
+  #fMore summary{cursor:pointer;font-size:13px;font-weight:600;margin-bottom:8px}
+  .lr button,form .more{background:#fff;color:#0f172a;border-color:#d1d5db}
+  #side{position:absolute;z-index:10;width:min(420px,100%);cursor:auto;user-select:text}
+  #side .detail{box-shadow:0 14px 36px #0f172a33}
+  #side .detail{width:100%;margin:0;border-color:var(--c);text-align:left;cursor:auto}
+  #side h4{font-size:12px;color:#64748b;letter-spacing:.04em}
+  #side .detail>div[data-field="link"],#side h4:last-of-type+div{display:flex;flex-wrap:wrap;gap:6px}
+  #side a.open{display:inline-block;margin:0;padding:6px 12px;border:1px solid #d7e3fb;border-radius:10px;background:#f5f8ff;text-decoration:none;font-size:13px}
+  #side h4+div>p>a.open{margin:0}
+  .owner,.lane .owner{display:flex;align-items:center;gap:6px;margin:6px 0 0;padding:0;border:0;background:none;font-size:12px;font-weight:600;color:#334155}
+  .lane .owner{justify-content:flex-start}
+  .owner i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-style:normal;font-size:10px}
+  .owner.none{color:#94a3b8;font-weight:400}.owner.none i{background:#cbd5e1}
+  .owner b{font-weight:600}.owner>span{font-weight:400}
+  .owner i{flex:none}
+
+  /* theme: dark header, dotted background, colour strip on each card */
+  body{background:#f8fafc radial-gradient(#cbd5e1 1px,transparent 1px) 0 0/22px 22px}
+  header{background:#0f172a;border:0}
+  header div{color:#cbd5e1}
+  header button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px}
+  header button.active{background:#38bdf8;color:#082f49}
+  header #tabs button{background:transparent;color:#94a3b8}
+  header #tabs button.active{background:#38bdf8;color:#082f49}
+  .step::before,.lane::before,.lane::after{border-color:#64748b}
+  .node{border:1px solid #e2e8f0;border-top:5px solid var(--c);border-radius:12px;box-shadow:0 8px 22px #0f172a14}
+  .node:hover,.node.on{border-color:var(--c);box-shadow:0 12px 28px #0f172a26}
+  .ic{background:var(--c);color:#fff}
+  .helpers,.name{background:#f8fafc;border-radius:99px}
+  /* guide dropdown (browsers without base-select keep their normal list) */
+  #guide{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;min-width:170px;padding:6px 12px}
+  @supports (appearance:base-select){
+    #guide,#guide::picker(select){appearance:base-select}
+    #guide{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:0}
+    #guide::picker-icon{color:#38bdf8;font-size:12px}
+    #guide::picker(select){margin-top:6px;padding:6px;min-width:anchor-size(width);background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 16px 36px #0f172a40}
+    #guide option{display:flex;justify-content:space-between;gap:16px;padding:9px 12px;border-radius:8px;font-size:15px;font-weight:600;color:#334155;background:#fff;cursor:pointer}
+    #guide option:hover,#guide option:focus-visible{background:#f1f5f9}
+    #guide option:checked{background:#e0f2fe;color:#075985}
+    #guide option::checkmark{order:1}
+  }
+  #guideTools button{padding:6px 9px}
+  @media(max-width:1150px){header:has(#guideTools:not([hidden])) #who{display:none}header:has(#guideTools:not([hidden])) #tabs button{padding:6px 9px}header:has(#guideTools:not([hidden])){padding-left:12px;padding-right:12px;gap:8px}}
+  /* chart canvas: always fills the window, and can be zoomed on its own */
+  #app:has(#wrap:not(.wide)){display:flex;flex-direction:column;height:100vh;height:100dvh}
+  #wrap:not(.wide){flex:1;min-height:0;width:100%;margin:0}
+  #wrap:not(.wide) #flow{position:relative;height:100%}
+  #wrap #flow .pan{margin:0;max-width:none;transform-origin:0 0}
+  .branches{overflow:visible}
+  #zoom{position:fixed;right:16px;bottom:16px;z-index:6;display:flex;gap:4px;padding:5px;background:#0f172a;border-radius:12px}
+  #zoom button{width:auto;min-width:36px;margin:0;padding:5px 10px;border:0;border-radius:8px;background:#1e293b;color:#fff;cursor:pointer}
+  /* separate lines (lane names starting with "~") sit beside the order flow */
+  .cols{display:flex;align-items:flex-start;justify-content:center;gap:40px}
+  .cols>.flow{flex:1;min-width:0}
+  .sep{flex:none;width:420px}
+  .cols .line-title{display:block;width:max-content;margin:0 auto 10px;padding:5px 18px;border-radius:99px;background:#0f172a;color:#fff;font-size:14px;font-weight:700}
+  /* free move: arrows are drawn in SVG, so the old fixed lines are hidden */
+  #flow .step::before,#flow .lane::before,#flow .lane::after{display:none}
+  .wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+  .wires path{fill:none;stroke:#64748b;stroke-width:2}
+  .wires marker path{fill:#64748b;stroke:none}
+  .step .node,.step .helpers{z-index:1}
+  .step .join{position:absolute;z-index:2;width:26px;height:26px;margin:0;padding:0;border:1px solid #64748b;border-radius:50%;background:#fff;color:#0f172a;font-size:18px;line-height:1;cursor:pointer}
+  .step .join.on{background:#2563eb;border-color:#2563eb;color:#fff}
+  .pan .cut{position:absolute;z-index:2;width:20px;height:20px;margin:0;padding:0;border:1px solid #94a3b8;border-radius:50%;background:#fff;color:#dc2626;font-size:14px;line-height:1;cursor:pointer;transform:translate(-50%,-50%)}
+  #bar{position:fixed;left:16px;bottom:16px;z-index:6;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 250px);padding:5px;background:#0f172a;border-radius:12px}
+  #bar[hidden],#bar button[hidden]{display:none}
+  #bar input{width:190px;margin:0;padding:5px 10px;border:0;border-radius:8px;font:inherit;font-size:13px}
+  #bar button{width:auto;margin:0;padding:5px 10px;border:0;border-radius:8px;background:#1e293b;color:#fff;cursor:pointer}
+  #bar button:disabled{opacity:.4;cursor:default}
+  #flow .found{outline:4px solid #f59e0b;outline-offset:3px}
+  #flow .pan .node{width:310px;max-width:310px;gap:12px;padding:10px 16px 10px 11px}
+  #flow .pan .node .ic{width:40px;height:40px}
+  #flow .pan .node .ttl{font-size:15px}
+  #flow .pan .node small{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #flow .pan .node .row{justify-content:flex-start;flex-wrap:wrap;gap:6px}
+  /* several links: their own row of neat buttons under the title */
+  #flow .pan .node .links{justify-content:flex-start;flex-basis:100%;min-width:0;display:flex;flex-wrap:nowrap;gap:5px;margin:2px 0 3px}
+  #flow .pan .node a.chip{padding:3px 9px;border:1px solid #bfdbfe;border-radius:8px;background:#fff;color:#1d4ed8;font-size:10.5px;line-height:1.4;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #flow .pan .node a.chip:hover{background:#2563eb;border-color:#2563eb;color:#fff}
+  #flow .pan .node .owner{margin-top:5px}
+  .icons{display:flex;flex-wrap:wrap;gap:6px}
+  .icons button{width:36px;height:36px;margin:0;padding:7px;border:2px solid transparent;border-radius:10px;background:var(--i);cursor:pointer}
+  .icons button.on{border-color:#0f172a}
+  .icons svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  /* one circle per card; names show when the card is opened */
+  #flow .pan .node .owner>span,#flow .pan .node .owner~.owner{display:none}
+  .free .node{cursor:move;touch-action:none;user-select:none}
+  .more-n{display:none;font-style:normal;font-size:11px;color:#64748b}
+  #flow .pan .node .more-n{display:inline}
+  #flow .pan .node .owner.none{font-size:0}
+  #acc h3{margin:0 0 4px;font-size:18px}
+  #acc p{margin:0 0 14px;font-size:13px;color:#64748b}
+  #accList{list-style:none;margin:0 0 14px;padding:0;max-height:240px;overflow:auto}
+  #accList li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;margin-bottom:6px;border:1px solid #e5e7eb;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
+  #accList li.empty{justify-content:center;color:#94a3b8;border-style:dashed}
+  #acc button{width:auto;margin:0;padding:8px 16px;border-radius:8px;font-size:13px}
+  #accList button,#accCancel,#accPlus{background:#fff;color:#0f172a;border:1px solid #d1d5db}
+  #accList button{padding:3px 10px;color:#dc2626}
+  .accAdd{display:flex;gap:8px;margin-bottom:18px}
+  #acc .accAdd input{margin:0}
+  #acc .actions{justify-content:flex-end;flex-direction:row-reverse;justify-content:flex-start}
+  header #tabs button[data-page="procurement"]{margin-left:18px;border:1px solid #38bdf8;border-radius:8px;color:#38bdf8;position:relative}
+  header #tabs button[data-page="procurement"]::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:1px;background:#334155}
+  header #tabs button[data-page="procurement"].active{color:#082f49}
+  /* the window never scrolls, so nothing jumps when switching pages */
+  html,body{height:100%;overflow:hidden}
+  #app:not([hidden]){display:flex;flex-direction:column;height:100vh;height:100dvh}
+  #wrap.wide{flex:1;min-height:0;width:100%;overflow-y:auto;align-content:start;padding-bottom:80px}
+  #wrap,#wrap *{scrollbar-width:none}
+  #wrap::-webkit-scrollbar,#wrap *::-webkit-scrollbar{display:none}
+  #seen{position:relative;font-size:13px;color:#fff}
+  #seen summary{cursor:pointer;list-style:none;white-space:nowrap;padding:7px 11px;border:1px solid #ffffff40;border-radius:8px}
+  #seen ul{position:absolute;top:calc(100% + 6px);left:0;z-index:50;margin:0;padding:8px 12px;list-style:none;background:#fff;color:#0f172a;border-radius:10px;box-shadow:0 8px 24px #0003;white-space:nowrap;max-height:60vh;overflow:auto}
+  #seen li{padding:4px 0}
+  .tgrid .group.all-jira{order:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+  .tgrid .group.all-jira h3{grid-column:1/-1}
+  .tgrid .group.all-jira .tool{margin:0;min-width:0;overflow:hidden}
+  .tgrid .group.all-jira .tool[hidden]{display:none}
+  .tgrid .group.all-jira .tool a{padding-left:8px;padding-right:4px;font-size:13px}
+  /* card text always starts from the left, also when the name wraps */
+  #flow .pan .node{text-align:left;justify-content:flex-start}
+  #flow .pan .node :not(.owner):not(.owner *){text-align:left}
+</style>
+</head>
+<body>
+<form id="login">
+  <h1>Workflow</h1>
+  <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button>Sign in</button>
+  <p id="msg"></p>
+  <p class="demo" id="demoNote" hidden>DEMO MODE (not secure). Sign in as nbt@demo.com with any password.</p>
+</form>
+<div id="app" hidden>
+  <header><select id="guide" aria-label="Choose guide"></select><details id="seen"><summary></summary><ul></ul></details><span id="guideTools" hidden><button data-g="new">+ New</button><button data-g="rename">Rename</button><button data-g="delete">Delete</button><button data-g="access">Access</button></span><nav id="tabs"><button data-page="order">Process</button><button data-page="tools">Tools</button><button data-page="procurement">Procurement</button></nav><div><span id="who"></span><button id="addStep" type="button" hidden>+ Add step</button><button id="edit" hidden>Edit</button><button id="out">Sign out</button></div></header>
+  <div id="wrap"><main id="flow"></main><div id="side"></div></div>
+  <div id="bar"><input id="find" type="search" placeholder="Search step… (Enter)" aria-label="Search step"><button id="undo">↶ Undo</button><button id="reset">Reset layout</button></div>
+  <div id="zoom"><button data-z="out" aria-label="Zoom out">−</button><button data-z="100" id="level" title="Actual size">100%</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="fit" title="Show the whole chart">Fit</button></div>
+</div>
+
+<dialog id="acc"><form id="accForm">
+  <h3 id="accTitle"></h3>
+  <p>Admins always see every guide.</p>
+  <ul id="accList"></ul>
+  <label for="accEmail">Add by email</label>
+  <div class="accAdd"><input id="accEmail" type="email" placeholder="name@company.com"><button type="button" id="accPlus">Add</button></div>
+  <div class="actions"><button id="accSave">Save</button><button type="button" id="accCancel">Cancel</button></div>
+</form></dialog>
+<dialog id="dlg"><form id="stepForm">
+  <h3 id="dlgTitle"></h3>
+  <label>Step name<input id="fTitle" required></label>
+  <label>Column<select id="fLane"></select></label>
+  <label id="newLaneWrap">New column name<input id="fNewLane"></label>
+  <label>Place after<select id="fAfter"></select></label>
+  <label id="sideWrap">Show as<select id="fSide"></select></label>
+  <details id="fMore"><summary>More options</summary>
+    <label>Person in charge<input id="fOwner"></label>
+    <label>What to do<input id="fNote"></label>
+    <label>Done when<input id="fDone"></label>
+    <label>SOP (one line per step)<textarea id="fSop" rows="4"></textarea></label>
+    <div id="fLinks"></div>
+  </details>
+  <div class="actions"><button id="save">Save</button><button type="button" id="cancel">Cancel</button></div>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Fill these two in to switch from demo mode to real login
+const SUPABASE_URL = "https://gukktbolfaoyzzgposdu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Idr1soXeZfnlzfkQxIuagw__yqk2Pif";
+
+const demo = !SUPABASE_URL || !SUPABASE_ANON_KEY;
+const db = demo ? null : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Demo data only. Real SOPs and links belong in Supabase, never in this file.
+const DEMO = [
+  ["quotation","Quotation","main",null],
+  ["order","Order (PO)","main",null],
+  ["jira","Jira","main",null],
+  ["procurement","Procurement","main","jira"],
+  ["opc","OPC","opc",null],
+  ["summary","Summary Tool","opc","production"],
+  ["production","Production","opc",null],
+  ["emulsion","Emulsion","emulsion",null],
+  ["production_em","Production","emulsion",null],
+  ["delivery_em","Delivery","emulsion",null],
+  ["delivery","Delivery","opc",null],
+  ["lorrylink","LorryLink SOP","opc","delivery"],
+  ["invoice","Invoice (INV)","main",null]
+].map(([id,title,lane,side_of]) => ({id,title,lane,side_of,sop:["Sample step 1","Sample step 2"],link:"",is_tool:id==="summary"||!!side_of}));
+
+const $ = id => document.getElementById(id);
+const side = $("side");
+side.remove(); // moved under whichever card is open
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// Plain-language help for each step: [what you do, what you have when done]
+// A "note" filled in Supabase replaces the first sentence.
+const HELP = {
+  quotation:["Tell the customer our price, including delivery.","Customer has our quotation"],
+  order:["The customer agrees and sends a Purchase Order (PO).","We have the customer's PO"],
+  jira:["Record the order in Jira so the team can follow it.","A Jira ticket for this order"],
+  procurement:["Buys the materials needed for the order.",""],
+  opc:["Handle the OPC part of the order.","Ready for production"],
+  emulsion:["Handle the emulsion part of the order.","Ready for delivery"],
+  production_em:["Make the goods for the order.","Goods are ready"],
+  delivery_em:["Send the goods to the customer.","Customer receives the goods"],
+  production:["Make the goods for the order.","Goods are ready"],
+  summary:["Tool used during production.",""],
+  delivery:["Send the goods to the customer.","Customer receives the goods"],
+  lorrylink:["Tool and SOP used for delivery.",""],
+  invoice:["Send the bill to the customer.","Customer has the invoice"]
+};
+const COLORS = { quotation:"#2563eb", order:"#2563eb", jira:"#7c3aed", opc:"#d97706", emulsion:"#d97706", production:"#d97706", delivery:"#059669", invoice:"#dc2626" };
+
+// Icon and colour are picked from the step name, so new steps get them too
+const STYLES = [
+  [/submit|request/i,"#2563eb","M4 20h4L19 9l-4-4L4 16zM13 7l4 4"],
+  [/review|check/i,"#7c3aed","M9 4h6v3H9zM9 5H5v16h14V5h-4M8 14l3 3 5-5"],
+  [/approv/i,"#059669","M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6"],
+  [/purchas|buy/i,"#d97706","M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01"],
+  [/market/i,"#db2777","M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 010 6M7 14l1 5h3"],
+  [/quot/i,"#2563eb","M6 3h9l4 4v14H6zM9 11h7M9 15h7"],
+  [/order|po\b/i,"#2563eb","M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01"],
+  [/jira|ticket/i,"#7c3aed","M4 7h16v4a2 2 0 000 4v3H4v-3a2 2 0 000-4z"],
+  [/opc/i,"#d97706","M5 8h14l-1 12H6zM9 8V5h6v3"],
+  [/emulsion/i,"#d97706","M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"],
+  [/produc/i,"#ea580c","M3 21V10l6 4v-4l6 4V5h4l2 16z"],
+  [/deliver/i,"#059669","M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19h.01M17 19h.01"],
+  [/inv|pay|bill/i,"#dc2626","M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"]
+];
+// icons a person can pick for a card: name -> [colour, drawing]
+const ICONS = Object.fromEntries(["market","quot","order","jira","opc","emulsion","produc","deliver","inv","submit","review","approv"].map(k => { const x = STYLES.find(y => y[0].test(k)); return [k, [x[1], x[2]]]; }));
+Object.assign(ICONS, {
+  person:["#0891b2","M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 4-6 8-6s8 2 8 6"],
+  phone:["#0d9488","M5 4h4l2 5-3 2a11 11 0 005 5l2-3 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"],
+  mail:["#4f46e5","M3 6h18v12H3zM3 7l9 7 9-7"],
+  star:["#ca8a04","M12 3l3 6 6 1-4.5 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z"]
+});
+const iconPicker = s => !editing || !s ? "" : `<h4>Icon</h4><div class="icons">${Object.entries(ICONS).map(([k,[c,d]]) => `<button data-icon="${k}" class="${s.icon === k ? "on" : ""}" style="--i:${c}" title="${k}" aria-label="${k} icon"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`).join("")}</div>`;
+const styleOf = s => ICONS[s.icon] ? [null, ...ICONS[s.icon]] : STYLES.find(x=>x[0].test(s.title)) || [null,"#475569","M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"];
+let selected = null;
+
+// the link column holds one link per line: "Name | https://..." or just the address
+const linksOf = s => String(s.link || "").split("\n").map(line => {
+  const at = line.search(/https?:\/\//i);
+  return at < 0 ? null : { url: line.slice(at).trim(), name: line.slice(0,at).replace(/[|\s]+$/,"").trim() };
+}).filter(Boolean);
+const hasLink = s => linksOf(s).length > 0;
+const anchor = (url, cls, label, text) => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(label)}" aria-label="${esc(label)}">${text}</a>`;
+const arrow = '<svg viewBox="0 0 24 24"><path d="M8 16L17 7M9 7h8v8"/></svg>';
+// on a card every link is a text button, even when there is only one
+const cardLinks = s => `<span class="links">${linksOf(s).map((l,i,a)=>{ const name = l.name || (a.length > 1 ? "Link " + (i+1) : "Open"); return anchor(l.url, "chip", "Open " + (l.name || s.title), esc(name) + " ↗"); }).join("")}</span>`;
+const linkTo = s => {
+  const links = linksOf(s);
+  if (links.length === 1) return anchor(links[0].url, "go", "Open " + (links[0].name || s.title), arrow);
+  return `<span class="links">${links.map((l,i)=>anchor(l.url, "chip", "Open " + (l.name || s.title + " " + (i+1)), esc(l.name || "Link " + (i+1)) + " ↗")).join("")}</span>`;
+};
+
+function node(s) {
+  const [,c,d] = styleOf(s), note = s.note || HELP[s.id]?.[0] || "";
+  const helpers = current.filter(x=>x.side_of===s.id).map(x=>`<span class="pair" style="--c:${c}"><button class="helper" ${!editing && !hasLink(x) && /^procurement$/i.test(x.title) ? 'data-page="procurement"' : `data-open="${esc(x.id)}"`}>${esc(x.title)}</button>${hasLink(x)?linkTo(x):""}</span>`).join("");
+  return `<div class="step"><div class="node" style="--c:${c}" data-open="${esc(s.id)}">
+    <span class="ic"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></span><span><span class="row"><b><button class="ttl" data-open="${esc(s.id)}">${esc(s.title)}</button></b>${hasLink(s)?cardLinks(s):""}</span><small>${esc(note)}</small>${people(s)}</span></div>${helpers?`<div class="helpers">${helpers}</div>`:""}</div>`;
+}
+
+function stages(blocks) {
+  const a = blocks.findIndex(b=>b.startsWith('<div class="branches"'));
+  const parts = a < 0 ? [["", "Process", blocks]] : [["", "Sales", blocks.slice(0,a)], ["ops", "Operations", blocks.slice(a,a+1)], ["bill", "Billing", blocks.slice(a+1)]];
+  return parts.filter(p=>p[2].length).map(([cls,name,items])=>`<section class="stage ${cls}"><h3>${name}</h3>${items.join("")}</section>`).join("");
+}
+
+function closeDetail() {
+  selected = null;
+  side.innerHTML = "";
+  side.remove();
+  document.querySelectorAll("[data-open]").forEach(x=>{ x.classList.remove("on"); x.setAttribute("aria-expanded","false"); });
+}
+
+// details float over the chart, so the steps never move
+function openDetail(button) {
+  const s = current.find(x=>x.id===button.dataset.open), again = selected === s?.id;
+  closeDetail();
+  if (!s || again) return;
+  selected = s.id;
+  const pan = $("flow").querySelector(".pan");
+  pan.append(side);
+  button.classList.add("on"); button.setAttribute("aria-expanded","true");
+  const [,c] = styleOf(s), [what, fallback] = HELP[s.id] || ["",""];
+  const done = s.done_when ?? fallback;
+  const link = linksOf(s).map((l,i)=>`<p>${anchor(l.url, "open", "Open " + (l.name || s.title), esc(l.name || (linksOf(s).length > 1 ? "Link " + (i+1) : "Open tool")) + " ↗")}</p>`).join("") || "<p>No tool link yet.</p>";
+  const f = key => editing ? `class="f" data-field="${key}" title="Click to edit"` : "";
+  const list = (s.sop||[]).length ? `<ol>${s.sop.map(x=>`<li>${esc(x.replace(/^\s*\d{1,2}([.)]\s+|、\s*)/,""))}</li>`).join("")}</ol>` : "<p>SOP not added yet.</p>";
+  side.innerHTML = `<div class="detail" data-id="${esc(s.id)}" style="--c:${c}"><button class="x" data-close>Close</button>
+    ${editing ? '<p class="tip">Click any item to change it.</p>' : ""}
+    <h3 ${f("title")}>${esc(s.title)}</h3><div ${f("note")}><p>${esc(s.note || what || "No description.")}</p></div>
+    <h4>How to do it</h4><div ${f("sop")}>${list}</div>
+    ${done || editing ? `<h4>Done when</h4><div ${f("done_when")}><p>${esc(done || "Not set.")}</p></div>` : ""}
+    <h4>Person in charge</h4><div ${f("owner")}>${people(s)}</div>
+    <h4>Links</h4><div ${f("link")}>${link}</div>${iconPicker(s)}${tools(s)}</div>`;
+  anchorEl = button;
+  placeCard();
+}
+
+const linkRow = (l = {name:"",url:""}) => `<div class="lr"><input class="ln" placeholder="Name" aria-label="Link name" value="${esc(l.name)}"><input class="lu" placeholder="https://..." aria-label="Link address" value="${esc(l.url)}"><button type="button" data-rm aria-label="Remove link">×</button></div>`;
+const linkEditor = s => `<div class="rows">${(linksOf(s).length ? linksOf(s) : [undefined]).map(linkRow).join("")}</div><button type="button" class="more" data-more>+ Add link</button>`;
+const readLinks = box => [...box.querySelectorAll(".lr")].map(r => {
+  let url = r.querySelector(".lu").value.trim();
+  const name = r.querySelector(".ln").value.trim().replace(/https?:\/\//gi,"");
+  if (!url) return "";
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  return name ? name + " | " + url : url;
+}).filter(Boolean).join("\n");
+
+// the owner column holds one person per line: "Name | what they do"
+const peopleOf = s => String(s.owner || "").split("\n").map(line => {
+  const [name, ...part] = line.split("|");
+  return { name: name.trim(), part: part.join("|").trim() };
+}).filter(x => x.name);
+const person = x => `<span class="owner" title="${esc(x.name + (x.part ? " - " + x.part : ""))}"><i>${esc(x.name.slice(0,2).toUpperCase())}</i><span><b>${esc(x.name)}</b>${x.part ? " - " + esc(x.part) : ""}</span></span>`;
+const people = s => peopleOf(s).map((x,i,a) => i || a.length < 2 ? person(x) : person(x).replace(/<\/span>$/, `<em class="more-n">+${a.length-1}</em></span>`)).join("") || '<span class="owner none"><i>?</i>No one assigned</span>';
+const personRow = (x = {name:"",part:""}) => `<div class="lr"><input class="pn" placeholder="Name" aria-label="Person name" value="${esc(x.name)}"><input class="pp" placeholder="What they do" aria-label="Their part" value="${esc(x.part)}"><button type="button" data-rm aria-label="Remove person">×</button></div>`;
+const personEditor = s => `<div class="rows">${(peopleOf(s).length ? peopleOf(s) : [undefined]).map(personRow).join("")}</div><button type="button" class="more" data-more="person">+ Add person</button>`;
+const readPeople = box => [...box.querySelectorAll(".lr")].map(r => {
+  const name = r.querySelector(".pn").value.replace(/\|/g,"").trim(), part = r.querySelector(".pp").value.trim();
+  return name && part ? name + " | " + part : name;
+}).filter(Boolean).join("\n");
+
+function editField(box) {
+  const s = current.find(x=>x.id===box.closest(".detail").dataset.id), key = box.dataset.field;
+  const [what, done] = HELP[s.id] || ["",""];
+  const value = key === "sop" ? (s.sop||[]).join("\n") : s[key] ?? (key === "note" ? what : key === "done_when" ? done : "");
+  const input = key === "owner" ? personEditor(s) : key === "link" ? linkEditor(s) : key === "sop" ? `<textarea rows="9" aria-label="SOP, one line per step">${esc(value)}</textarea>` : `<input aria-label="${key}" value="${esc(value)}">`;
+  const editor = document.createElement("div");
+  editor.className = "editor";
+  editor.innerHTML = `${input}<div class="actions"><button type="button" data-ok>Save</button><button type="button" data-no>Cancel</button></div>`;
+  box.hidden = true; box.after(editor);
+  editor.querySelector("input,textarea").focus({preventScroll:true});
+  editor.querySelector("[data-no]").onclick = () => { editor.remove(); box.hidden = false; };
+  editor.dataset.key = key;
+  editor.querySelector("[data-ok]").onclick = async () => {
+    // one Save keeps every box that is open on this card, so nothing typed is lost
+    const change = {};
+    for (const open of side.querySelectorAll(".editor")) {
+      const k = open.dataset.key;
+      const raw = k === "owner" ? readPeople(open) : k === "link" ? readLinks(open) : open.querySelector("input,textarea").value.trim();
+      if (k === "title" && !raw) return;
+      change[k] = k === "sop" ? raw.split("\n").map(x=>x.trim()).filter(Boolean) : raw;
+    }
+    if (demo) Object.assign(DEMO.find(x=>x.id===s.id), change);
+    else {
+      const { data, error } = await db.from("fish_steps").update(change).eq("id", s.id).select();
+      if (error || !data.length) return alert(error?.message || "Not saved. Check that this account can edit.");
+    }
+    await reload();
+    const again = document.querySelector(`#flow [data-open="${CSS.escape(s.id)}"]`);
+    if (again) openDetail(again);
+  };
+}
+
+side.addEventListener("click", e => {
+  const box = e.target.closest("[data-field]");
+  if (box && !e.target.closest("a")) editField(box);
+});
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-more]")) e.target.closest("[data-more]").previousElementSibling.insertAdjacentHTML("beforeend", e.target.closest("[data-more]").dataset.more === "person" ? personRow() : linkRow());
+  if (e.target.closest("[data-rm]")) e.target.closest(".lr").remove();
+});
+
+// NBT keeps the old page values, other guides are saved as "<guide id>/order" etc.
+// Added, renamed or deleted guides are stored as rows with page "_guide" (id "guide:<guide id>").
+const DEFAULT_GUIDES = ["NBT","RT","PNL"];
+let all = [], metas = [], guides = [], page = "order", guide = "NBT";
+const pageOf = s => s.page || "order";
+const SHARED = ["procurement"]; // the same page in every guide
+const key = (name = page) => guide === "NBT" || SHARED.includes(name) ? name : guide + "/" + name;
+const guideOf = s => pageOf(s).includes("/") ? pageOf(s).split("/")[0] : "NBT";
+const has = column => { if (demo) return true; const row = all[0] || metas[0]; return !!row && column in row; };
+
+// steps arrive already filtered for this account and sorted
+function render(rows) {
+  metas = rows.filter(x=>x.page==="_guide");
+  all = rows.filter(x=>x.page!=="_guide");
+  const meta = id => metas.find(m=>m.id==="guide:"+id);
+  const added = metas.map(m=>m.id.slice(6)).filter(id=>!DEFAULT_GUIDES.includes(id)).sort();
+  guides = [...DEFAULT_GUIDES, ...added].filter(id=>meta(id)?.lane !== "deleted").filter(id=>canEdit || meta(id)?.viewers?.includes(me)).map(id=>({ id, name: meta(id)?.title || id }));
+  if (!guides.some(g=>g.id===guide)) { guide = guides[0]?.id || "NBT"; page = "order"; }
+  $("guide").innerHTML = guides.map(g=>option(g.id, g.name)).join("");
+  $("guide").value = guide;
+  draw();
+  if (!guides.length) { $("flow").innerHTML = '<p class="hint">No guide has been shared with this account. Please ask your admin.</p>'; $("bar").hidden = $("zoom").hidden = true; }
+  $("tabs").hidden = $("guide").hidden = !guides.length;
+}
+
+async function saveMeta(id, title, lane) {
+  const viewers = metas.find(m=>m.id==="guide:"+id)?.viewers || [];
+  const row = { id:"guide:"+id, sort:0, title, note:"", done_when:"", lane, side_of:null, is_tool:false, sop:[], link:"", viewers, page:"_guide", ...(has("owner") ? { owner:"" } : {}) };
+  if (demo) { const at = DEMO.findIndex(x=>x.id===row.id); at < 0 ? DEMO.push(row) : DEMO.splice(at,1,row); return; }
+  const { data, error } = await db.from("fish_steps").upsert(row).select();
+  if (error || !data.length) throw new Error(error?.message || "Not saved. Check that this account can edit.");
+}
+
+async function removeRows(ids) {
+  if (!ids.length) return;
+  if (demo) return void DEMO.splice(0, DEMO.length, ...DEMO.filter(x=>!ids.includes(x.id)));
+  const { error } = await db.from("fish_steps").delete().in("id", ids);
+  if (error) throw error;
+}
+
+// the Access window: returns the new list of emails, or null on Cancel
+function askViewers(name, current) {
+  let list = [...current];
+  const box = $("acc"), input = $("accEmail");
+  const show = () => $("accList").innerHTML = list.map((e,i)=>`<li>${esc(e)}<button type="button" data-i="${i}">Remove</button></li>`).join("") || '<li class="empty">Not shared with anyone yet</li>';
+  const add = () => {
+    const email = input.value.trim().toLowerCase();
+    if (!email) return true;
+    if (!input.reportValidity()) return false;
+    if (!list.includes(email)) list.push(email);
+    input.value = ""; show(); return true;
+  };
+  $("accTitle").textContent = `Who can view ${name}?`;
+  input.value = ""; show();
+  return new Promise(done => {
+    $("accList").onclick = e => { if (e.target.dataset.i) { list.splice(+e.target.dataset.i, 1); show(); } };
+    $("accPlus").onclick = add;
+    input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+    $("accForm").onsubmit = e => { e.preventDefault(); if (add()) { done(list); box.close(); } };
+    $("accCancel").onclick = () => box.close();
+    box.onclose = () => done(null);
+    box.showModal();
+  });
+}
+
+async function changeGuide(action) {
+  const now = guides.find(g=>g.id===guide);
+  const ask = (text, value) => {
+    const name = prompt(text, value)?.trim().replace(/-guide$/i,"");
+    if (name && guides.some(g=>g.name.toLowerCase()===name.toLowerCase() && !(action==="rename" && g.id===guide))) return alert("This name is already used.");
+    return name;
+  };
+  if (action === "access") {
+    const list = metas.find(m=>m.id==="guide:"+guide)?.viewers || [];
+    const viewers = await askViewers(now.name, list);
+    if (!viewers) return;
+    if (!metas.some(m=>m.id==="guide:"+guide)) { await saveMeta(guide, now.name, "main"); await reload(); }
+    if (demo) DEMO.find(x=>x.id==="guide:"+guide).viewers = viewers;
+    else {
+      const { data, error } = await db.from("fish_steps").update({ viewers }).eq("id", "guide:"+guide).select();
+      if (error || !data.length) throw new Error(error?.message || "Not saved. Check that this account can edit.");
+    }
+    return reload();
+  }
+  if (action === "new") {
+    const name = ask("New guide name", ""); if (!name) return;
+    const id = "g" + Date.now();
+    await saveMeta(id, name, "main");
+    guide = id; page = "order";
+  } else if (action === "rename") {
+    const name = ask("Rename guide", now.name); if (!name) return;
+    await saveMeta(guide, name, "main");
+  } else {
+    if (guides.length < 2) return alert("You need at least one guide.");
+    const ids = all.filter(x=>guideOf(x)===guide && !SHARED.includes(pageOf(x))).map(x=>x.id);
+    if (ids.length) {
+      if (prompt(`${now.name} has ${ids.length} items. Deleting cannot be undone.\nType ${now.name} to delete:`)?.trim() !== now.name) return;
+    } else if (!confirm(`Delete ${now.name}?`)) return;
+    // built-in guides need a marker so they stay deleted
+    if (DEFAULT_GUIDES.includes(guide)) await saveMeta(guide, now.name, "deleted");
+    else await removeRows(["guide:"+guide]);
+    await removeRows(ids);
+  }
+  pos = {x:0,y:0};
+  await reload();
+}
+
+function draw() {
+  current = all.filter(s=>pageOf(s) === key());
+  const list = metas.find(m=>m.id==="guide:"+guide)?.viewers || [];
+  $("seen").querySelector("summary").textContent = `👁 ${list.length} can view ▾`;
+  $("seen").querySelector("ul").innerHTML = list.map(e=>`<li>${esc(e)}</li>`).join("") || "<li>Not shared with anyone yet</li>";
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active", x.dataset.page===page));
+  $("wrap").classList.toggle("wide", page === "tools");
+  closeDetail();
+  $("zoom").hidden = page === "tools";
+  $("addStep").hidden = !editing || page === "tools";
+  $("bar").hidden = page === "tools" && !editing;
+  $("find").hidden = page === "tools";
+  const add = text => editing ? `<button class="add" data-add style="display:block;margin:14px auto">${text}</button>` : "";
+  if (page === "tools") {
+    if (undoPage !== key()) { undos = []; undoPage = key(); }
+    showBar(); $("reset").hidden = true;
+    return drawTools(add("+ Add tool"));
+  }
+  if (!current.length) { $("flow").innerHTML = `<p class="hint">No steps yet.</p>`; return; }
+  const ids = new Set(current.map(s=>s.id));
+  const loose = current.filter(s => s.lane === "tool"); // tools with no step
+  const solo = loose.length ? `<div class="helpers" style="margin:0 auto 14px">${loose.map(x=>`<span class="pair"><button class="helper" data-open="${esc(x.id)}">${esc(x.title)}</button>${hasLink(x)?linkTo(x):""}</span>`).join("")}</div>` : "";
+  const top = current.filter(s => s.lane !== "tool" && !(s.side_of && ids.has(s.side_of)));
+  const main = top.filter(s => !s.lane.startsWith("~"));
+  const separate = {};
+  top.filter(s => s.lane.startsWith("~")).forEach(s => (separate[s.lane] ||= []).push(s));
+  const blocks = [];
+  for (let i = 0; i < main.length; i++) {
+    if (main[i].lane === "main") { blocks.push(node(main[i])); continue; }
+    const lanes = {};
+    while (i < main.length && main[i].lane !== "main") { (lanes[main[i].lane] ||= []).push(main[i]); i++; }
+    i--;
+    const entries = Object.entries(lanes);
+    if (entries.length === 1) { blocks.push(...entries[0][1].map(node)); continue; }
+    blocks.push(`<div class="branches">${entries.map(([key,a]) => {
+      const name = key.replace(/-\d+$/,"");
+      const label = name.toLowerCase() === a[0].title.toLowerCase() ? "" : `<span class="name">${esc(name)}</span>`;
+      return `<div class="lane">${label}${a.map(node).join("")}</div>`;
+    }).join("")}</div>`);
+  }
+  $("flow").innerHTML = `<div class="pan">${solo}<div class="cols">${main.length ? `<div class="flow"><span class="line-title">Main line</span>${stages(blocks)}</div>` : ""}${Object.entries(separate).map(([lane,a])=>`<div class="sep"><span class="line-title">${esc(laneName(lane))}</span><div class="flow"><section class="stage">${a.map(node).join("")}</section></div></div>`).join("")}</div>${""}</div>`;
+  freeLayout(main, separate);
+  const cards = [...$("flow").querySelectorAll(".node")];
+  movePan(0,0);
+  const tallest = Math.max(0, ...cards.map(n => n.offsetHeight)); // every card as tall as the tallest
+  cards.forEach(n => n.style.minHeight = tallest + "px");
+  separateCards(cards);
+  cards.forEach(n => n.querySelectorAll("*").forEach(el => { if (el.scrollWidth > el.clientWidth) el.title = el.textContent; }));
+  movePan(0,0);
+  drawWires(); // again, now that the chart has its real width
+}
+
+// cards keep their automatic place, plus the offset (x, y) saved after dragging
+let edges = [], bump = new Map();
+function freeLayout(main, separate) {
+  edges = [];
+  let tails = [];
+  const link = (from, s) => from.forEach(a => edges.push([a, s.id]));
+  for (let i = 0; i < main.length; i++) {
+    if (main[i].lane === "main") { link(tails, main[i]); tails = [main[i].id]; continue; }
+    const lanes = {};
+    while (i < main.length && main[i].lane !== "main") { (lanes[main[i].lane] ||= []).push(main[i]); i++; }
+    i--;
+    tails = Object.values(lanes).map(a => a.reduce((from, s) => { link(from, s); return [s.id]; }, tails)[0]);
+  }
+  Object.values(separate).forEach(a => a.slice(1).forEach((s, i) => edges.push([a[i].id, s.id])));
+  // once a card has its own list of arrows (nxt), that list replaces the automatic ones
+  current.forEach(s => { if (s.nxt) edges = edges.filter(e => e[0] !== s.id).concat(s.nxt.map(t => [s.id, t])); });
+  joining = null;
+  if (undoPage !== key()) { undos = []; undoPage = key(); }
+  showBar();
+  $("flow").classList.toggle("free", editing);
+  current.forEach(s => { const n = nodeOf(s.id); if (n) n.parentElement.style.transform = `translate(${s.x || 0}px,${s.y || 0}px)`; });
+  if (editing) current.forEach(s => {
+    const n = nodeOf(s.id); if (!n) return;
+    n.insertAdjacentHTML("afterend", `<button class="join" data-join="${esc(s.id)}" title="Connect to another card" aria-label="Connect to another card">+</button>`);
+  });
+}
+
+function separateCards(cards) {
+  bump = new Map();
+  const pan = $("flow").querySelector(".pan"), placed = [];
+  cards.map(n => {
+    const s = current.find(x => x.id === n.dataset.open);
+    let x = s.x || 0, y = s.y || 0;
+    for (let e = n; e && e !== pan; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    return { n, s, x, y, w: n.offsetWidth, h: n.offsetHeight + (n.parentElement.querySelector(".helpers")?.offsetHeight || 0) };
+  }).sort((a,b) => a.y - b.y).forEach(c => {
+    const from = c.y; let hit;
+    while ((hit = placed.find(p => c.x < p.x + p.w && c.x + c.w > p.x && c.y < p.y + p.h && c.y + c.h > p.y))) c.y = hit.y + hit.h + 16;
+    placed.push(c);
+    if (c.y === from) return;
+    bump.set(c.s.id, c.y - from);
+    c.n.parentElement.style.transform = `translate(${c.s.x || 0}px,${(c.s.y || 0) + c.y - from}px)`;
+  });
+}
+
+// press + on one card, then press the card the arrow should point to
+let joining = null;
+const targets = from => edges.filter(e => e[0] === from).map(e => e[1]);
+const connect = (from, to) => { if (!targets(from).includes(to)) return setArrows(from, [...targets(from), to]); };
+async function setArrows(from, list) {
+  const s = current.find(x => x.id === from);
+  const ok = await write([{ id: from, patch: { nxt: list } }], [{ id: from, patch: { nxt: s.nxt ?? null } }]);
+  if (ok) await mergeShared();
+  return ok;
+}
+
+// A card fed by two or more columns belongs to all of them: move it (and what
+// follows it) to the Main line, without moving anything on the screen
+async function mergeShared() {
+  if (!editing || page === "tools" || !has("nxt") || !has("x")) return;
+  const side = x => x && x.lane !== "main" && x.lane !== "tool" && !x.lane.startsWith("~");
+  const find = id => current.find(x => x.id === id);
+  const shared = new Set(current.filter(c => side(c) && new Set(edges.filter(e => e[1] === c.id).map(e => find(e[0])).filter(side).map(p => p.lane)).size > 1).map(c => c.id));
+  if (!shared.size) return;
+  for (const id of shared) edges.forEach(e => { if (e[0] === id && side(find(e[1]))) shared.add(e[1]); });
+
+  const old = snapshot(), page0 = key();
+  const place = () => new Map(current.map(c => {
+    let n = nodeOf(c.id); if (!n) return null;
+    let x = c.x || 0, y = (c.y || 0) + (bump.get(c.id) || 0);
+    for (; n && !n.classList.contains("pan"); n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return [c.id, { x, y }];
+  }).filter(Boolean));
+  const before = place();
+  current.forEach(c => { if (!c.side_of && c.lane !== "tool" && !c.nxt) c.nxt = targets(c.id); });
+
+  const order = [...current].sort((a,b) => a.sort - b.sort);
+  const moving = order.filter(c => shared.has(c.id)), rest = order.filter(c => !shared.has(c.id));
+  let at = 0;
+  rest.forEach((c,i) => { if (side(c)) at = i + 1; });
+  rest.splice(at, 0, ...moving);
+  moving.forEach(c => c.lane = "main");
+  rest.forEach((c,i) => c.sort = i + 1);
+  all.sort((a,b) => a.sort - b.sort);
+  draw();
+
+  // keep every card where it was, measured from the first card
+  const now = place(), first = rest.find(c => before.has(c.id) && now.has(c.id) && !shared.has(c.id));
+  if (first) current.forEach(c => {
+    const a = before.get(c.id), b = now.get(c.id);
+    if (!a || !b) return;
+    const dx = Math.round((a.x - before.get(first.id).x) - (b.x - now.get(first.id).x));
+    const dy = Math.round((a.y - before.get(first.id).y) - (b.y - now.get(first.id).y));
+    if (dx || dy) { c.x = (c.x || 0) + dx; c.y = (c.y || 0) + dy; }
+  });
+
+  if (!demo) for (const c of current) {
+    const was = old.find(o => o.id === c.id);
+    const diff = Object.fromEntries(["lane","sort","nxt","x","y"].filter(k => JSON.stringify(c[k]) !== JSON.stringify(was[k])).map(k => [k, c[k]]));
+    if (!Object.keys(diff).length) continue;
+    const { data, error } = await db.from("fish_steps").update(diff).eq("id", c.id).select();
+    if (error || !data.length) { alert(error?.message || "Not saved. Check that this account can edit."); break; }
+  }
+  await reload();
+  undos.push(restore(old, page0)); showBar();
+}
+
+let undos = [], undoPage = "";
+const showBar = () => { $("undo").hidden = $("reset").hidden = !editing; $("undo").disabled = !undos.length; };
+const apply = changes => { changes.forEach(c => Object.assign(all.find(x => x.id === c.id) || {}, c.patch)); draw(); };
+// save changes; "back" is what Undo puts back (leave it out when undoing)
+async function write(changes, back) {
+  if (!demo && changes.some(c => Object.keys(c.patch).some(k => !has(k)))) { if (back) apply(back); return alert("Not saved. Run the SQL update in Supabase first."); }
+  apply(changes);
+  if (!demo) for (const c of changes) {
+    const { data, error } = await db.from("fish_steps").update(c.patch).eq("id", c.id).select();
+    if (error || !data.length) { if (back) apply(back); return alert("Not saved. " + (error?.message || "Check that this account can edit.")); }
+  }
+  if (back) undos.push(back);
+  showBar(); return true;
+}
+$("undo").onclick = async () => { const last = undos.pop(); if (typeof last === "function") { try { await last(); } catch (e) { undos.push(last); alert(e.message); } }
+  else if (last && !await write(last)) undos.push(last); showBar(); };
+$("reset").onclick = () => {
+  const moved = all.filter(s => (guideOf(s) === guide || SHARED.includes(pageOf(s))) && (s.x || s.y));
+  if (moved.length && confirm("Reset the card layout on all pages of this guide?")) write(moved.map(s => ({ id: s.id, patch: { x: null, y: null } })), moved.map(s => ({ id: s.id, patch: { x: s.x, y: s.y } })));
+};
+
+// search: Enter jumps to the next card whose name matches
+let hit = -1;
+$("find").oninput = () => { hit = -1; $("flow").querySelector(".found")?.classList.remove("found"); };
+$("find").onkeydown = e => {
+  if (e.key !== "Enter") return;
+  const q = $("find").value.trim().toLowerCase(); if (!q) return;
+  const list = current.filter(s => s.title.toLowerCase().includes(q)).map(s => [...$("flow").querySelectorAll(".node,.helper")].find(n => n.dataset.open === s.id)).filter(Boolean);
+  $("flow").querySelector(".found")?.classList.remove("found");
+  if (!list.length) return alert("No step found.");
+  const n = list[hit = (hit + 1) % list.length];
+  n.classList.add("found");
+  const v = $("flow").getBoundingClientRect(), r = n.getBoundingClientRect();
+  movePan(v.left + v.width/2 - r.left - r.width/2, v.top + v.height/2 - r.top - r.height/2);
+};
+$("flow").addEventListener("click", e => {
+  const b = e.target.closest("[data-icon]"); if (!b) return;
+  e.stopPropagation();
+  const id = b.closest(".detail").dataset.id, s = current.find(x => x.id === id);
+  write([{ id, patch: { icon: b.dataset.icon } }], [{ id, patch: { icon: s.icon ?? null } }]);
+}, true);
+// the × in the middle of an arrow removes it
+$("flow").addEventListener("click", e => {
+  const x = e.target.closest(".cut"); if (!x) return;
+  e.stopPropagation();
+  if (confirm("Delete this arrow?")) setArrows(x.dataset.from, targets(x.dataset.from).filter(t => t !== x.dataset.to));
+}, true);
+$("flow").addEventListener("click", e => {
+  const plus = e.target.closest(".join"), n = e.target.closest(".node");
+  if (!plus && !(joining && n)) return;
+  e.stopPropagation(); e.preventDefault();
+  const from = joining;
+  $("flow").querySelector(".join.on")?.classList.remove("on");
+  joining = null;
+  if (plus) { if (from !== plus.dataset.join) { joining = plus.dataset.join; plus.classList.add("on"); } }
+  else if (from !== n.dataset.open) connect(from, n.dataset.open);
+}, true);
+
+const nodeOf = id => [...$("flow").querySelectorAll(".node")].find(n => n.dataset.open === id);
+
+function drawWires() {
+  const pan = $("flow").querySelector(".pan"); if (!pan) return;
+  pan.querySelector(".wires")?.remove();
+  pan.querySelectorAll(".cut").forEach(c => c.remove());
+  const crosses = [];
+  pan.querySelectorAll(".join").forEach(b => { const n = b.previousElementSibling; Object.assign(b.style, { left: n.offsetLeft + n.offsetWidth - 13 + "px", top: n.offsetTop + n.offsetHeight/2 - 13 + "px" }); });
+  const box = id => {
+    const n = nodeOf(id), s = current.find(x => x.id === id); if (!n) return;
+    let x = s.x || 0, y = (s.y || 0) + (bump.get(id) || 0);
+    for (let e = n; e && e !== pan; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    return { x, y, w: n.offsetWidth, h: n.offsetHeight };
+  };
+  let detours = 0;
+  const paths = edges.map(([from, to]) => {
+    const a = box(from), b = box(to); if (!a || !b) return "";
+    const ax = a.x + a.w/2, ay = a.y + a.h/2, bx = b.x + b.w/2, by = b.y + b.h/2;
+    let d, cx = (ax + bx)/2, cy = (ay + by)/2;
+    if (b.y >= a.y + a.h + 12) { const m = (a.y + a.h + b.y)/2; cy = m; d = `M${ax} ${a.y+a.h}V${m}H${bx}V${b.y}`; }
+    else if (a.y >= b.y + b.h + 12) { const m = (b.y + b.h + a.y)/2; cy = m; d = `M${ax} ${a.y}V${m}H${bx}V${b.y+b.h}`; }
+    else { const right = bx > ax, x1 = right ? a.x + a.w : a.x, x2 = right ? b.x : b.x + b.w, m = (x1 + x2)/2; cx = m; d = `M${x1} ${ay}H${m}V${by}H${x2}`; }
+    // if the arrow would run through another card, go around the side
+    const others = current.filter(s => s.id !== from && s.id !== to).map(s => box(s.id)).filter(Boolean);
+    const pts = [[0,0]]; let px, py;
+    d.match(/[MVH][^MVH]+/g).forEach(seg => {
+      const v = seg.slice(1).trim().split(" ").map(Number);
+      const nx = seg[0] === "V" ? px : v[0], ny = seg[0] === "H" ? py : seg[0] === "V" ? v[0] : v[1];
+      if (px !== undefined) pts.push([px, py, nx, ny]);
+      px = nx; py = ny;
+    });
+    const blocked = pts.slice(1).some(([x1,y1,x2,y2]) => others.some(o => Math.max(x1,x2) > o.x && Math.min(x1,x2) < o.x + o.w && Math.max(y1,y2) > o.y && Math.min(y1,y2) < o.y + o.h));
+    if (blocked) {
+      const near = others.filter(o => o.y < Math.max(ay,by) && o.y + o.h > Math.min(ay,by));
+      cx = Math.max(a.x + a.w, b.x + b.w, ...near.map(o => o.x + o.w)) + 18 + 12 * detours++; cy = (ay + by)/2;
+      d = `M${a.x + a.w} ${ay}H${cx}V${by}H${b.x + b.w}`;
+    }
+    if (editing) crosses.push(`<button class="cut" data-from="${esc(from)}" data-to="${esc(to)}" style="left:${cx}px;top:${cy}px" title="Delete arrow" aria-label="Delete arrow">×</button>`);
+    return `<path d="${d}" marker-end="url(#tip)"/>`;
+  }).join("");
+  pan.insertAdjacentHTML("afterbegin", `<svg class="wires"><defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>${paths}</svg>`);
+  pan.insertAdjacentHTML("beforeend", crosses.join(""));
+  const busy = [...pan.querySelectorAll(".helper, .helpers a, .join")].map(el => el.getBoundingClientRect());
+  pan.querySelectorAll(".cut").forEach(c => {
+    for (let i = 0; i < 8; i++) {
+      const r = c.getBoundingClientRect(), o = busy.find(o => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top);
+      if (!o) break;
+      c.style.left = parseFloat(c.style.left) - (r.right - o.left + 4) / scale + "px";
+    }
+  });
+}
+
+// drag a card while editing
+let card = null, dragged = false;
+$("flow").addEventListener("pointerdown", e => {
+  dragged = false;
+  const n = e.target.closest(".node");
+  if (!editing || e.button !== 0 || !n || e.target.closest("a")) return;
+  const s = current.find(x => x.id === n.dataset.open);
+  card = { s, n, px: e.clientX, py: e.clientY, x: s.x || 0, y: s.y || 0 };
+});
+addEventListener("pointermove", e => {
+  if (!card) return;
+  const dx = e.clientX - card.px, dy = e.clientY - card.py;
+  if (!dragged && Math.hypot(dx, dy) < 5) return;
+  if (!dragged) closeDetail();
+  dragged = true;
+  card.s.x = Math.round(card.x + dx/scale); card.s.y = Math.round(card.y + dy/scale);
+  card.n.parentElement.style.transform = `translate(${card.s.x}px,${card.s.y + (bump.get(card.s.id) || 0)}px)`;
+  drawWires();
+});
+addEventListener("pointerup", () => {
+  const c = card; card = null;
+  if (c && dragged) write([{ id: c.s.id, patch: { x: c.s.x, y: c.s.y } }], [{ id: c.s.id, patch: { x: c.x || null, y: c.y || null } }]);
+});
+// letting go after a drag must not open the card
+$("flow").addEventListener("click", e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+
+const laneName = lane => lane.replace(/^~/,"").replace(/-\d+$/,"");
+
+// every link in the guide, plus tools added on this page
+function drawTools(addButton) {
+  const groups = {}, jira = new Map(); // all Jira projects go in one card
+  all.filter(x=>guideOf(x)===guide && (hasLink(x) || pageOf(x)===key("tools"))).forEach(x => {
+    const own = pageOf(x)===key("tools"), parent = all.find(p=>p.id===x.side_of) || x;
+    const name = own ? x.owner || "Other" : parent.title + (parent.lane==="main" || !all.some(o=>o.id!==parent.id && o.title===parent.title && pageOf(o)===pageOf(parent)) ? "" : " (" + laneName(parent.lane) + ")");
+    const links = linksOf(x);
+    const buttons = editing && own ? `<button data-edit="${esc(x.id)}">Edit</button><button data-del="${esc(x.id)}">Delete</button>` : "";
+    const row = text => `<div class="tool">${text}${buttons}</div>`;
+    const isJira = l => /jira|atlassian/i.test((l.name || "") + " " + l.url);
+    links.filter(isJira).forEach((l,i) => {
+      const id = own ? x.id + ":" + i : l.url.trim().replace(/\/+$/,""); // the same address shows once
+      const j = jira.get(id) || { url: l.url, names: [], from: [], buttons: own ? buttons : "" };
+      const custom = l.name && !/^(open )?jira$/i.test(l.name.trim());
+      if (custom) j.names.push(l.name); else if (!/^jira$/i.test(parent.title)) j.from.push(own ? x.title : parent.title);
+      jira.set(id, j);
+    });
+    const rest = links.filter(l => !isJira(l));
+    if (links.length && !rest.length) return;
+    (groups[name] ||= []).push(...(rest.length ? rest.map((l,i)=>row(anchor(l.url, "", "Open " + (l.name || x.title), esc(l.name || (rest.length > 1 ? x.title + " " + (i+1) : x.title))))) : [row(`<a>${esc(x.title)} (no link yet)</a>`)]));
+  });
+  if (jira.size) groups.Jira = [...jira.values()].map(j => {
+    const text = j.names[0] || ["Jira", [...new Set(j.from)].join(" / ")].filter(Boolean).join(" – ");
+    return `<div class="tool">${anchor(j.url, "", "Open " + text, esc(text))}${j.buttons}</div>`;
+  });
+  $("flow").innerHTML = `<input id="search" type="search" placeholder="Search tools" aria-label="Search tools"><div class="tgrid">${Object.entries(groups).map(([n,rows])=>{ const [,c,d] = styleOf({title:n.split(" (")[0]}); return `<div class="group${n === "Jira" ? " all-jira" : ""}" style="--c:${c}"><h3><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${esc(n)}</h3>${rows.join("")}</div>`; }).join("")}</div>${Object.keys(groups).length ? "" : '<p class="hint">No tool links yet.</p>'}${addButton}`;
+  $("search").oninput = e => {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll(".tool").forEach(x=>x.hidden = !(x.closest(".group").firstElementChild.textContent + x.textContent).toLowerCase().includes(q));
+    document.querySelectorAll(".group").forEach(g=>g.hidden = !g.querySelector(".tool:not([hidden])"));
+  };
+}
+
+let startAfter = "", current = [], editing = false, canEdit = false, me = "", target = null;
+
+function tools(s) {
+  return editing ? `<div class="tools"><button data-edit="${esc(s.id)}">Move step</button><button data-del="${esc(s.id)}">Delete</button></div>` : "";
+}
+
+const option = (value, text) => `<option value="${esc(value)}">${esc(text)}</option>`;
+
+// "Place after" only offers steps from the same line: a separate line, or the order flow
+function fillAfter() {
+  const lane = $("fLane").value, s = target;
+  const same = x => lane === "__sep" ? false : lane.startsWith("~") ? x.lane === lane : !x.lane.startsWith("~");
+  const list = current.filter(x => x.id !== s?.id && !x.side_of && x.lane !== "tool" && same(x));
+  $("fAfter").innerHTML = option("","(At the start)") + list.map(x=>option(x.id,x.title)).join("");
+  const stays = s && current.filter(same).includes(s);
+  const at = stays ? current.slice(0, current.indexOf(s)).filter(x=>!x.side_of && same(x)).at(-1) : list.at(-1);
+  $("fAfter").value = at?.id || "";
+}
+
+function openForm(s) {
+  target = s;
+  $("dlgTitle").textContent = s ? "Edit step" : "Add step";
+  $("fTitle").value = s?.title || "";
+  $("fNote").value = s?.note ?? (s && HELP[s.id]?.[0]) ?? "";
+  $("fDone").value = s?.done_when ?? (s && HELP[s.id]?.[1]) ?? "";
+  $("fSop").value = (s?.sop || []).join("\n");
+  $("fLinks").innerHTML = linkEditor(s || {});
+  for (const id of ["fNote","fDone","fSop"]) $(id).closest("label").hidden = !!s;
+  $("fOwner").closest("label").hidden = page !== "tools" && !!s;
+  $("fOwner").closest("label").firstChild.textContent = page === "tools" ? "Group" : "Person in charge";
+  const lanes = [...new Set(current.map(x=>x.lane))].filter(x=>x!=="main" && x!=="tool");
+  $("fLane").innerHTML = option("main","Main line") + lanes.map(l=>option(l, l.startsWith("~") ? "Separate line: " + laneName(l) : "Column: " + current.find(x=>x.lane===l).title)).join("") + option("__new","+ New column") + option("__sep","+ New separate line");
+  $("fLane").value = s?.lane && s.lane !== "tool" ? s.lane : "main";
+  const others = current.filter(x => x.id !== s?.id && !x.side_of && x.lane !== "tool");
+  fillAfter();
+  startAfter = $("fAfter").value;
+  $("newLaneWrap").hidden = true;
+  $("fNewLane").required = false;
+  $("fNewLane").value = "";
+  $("fOwner").value = s?.owner || "";
+  $("fSide").innerHTML = option("","A step on the line") + option("__solo","A tool on its own") + others.map(x=>option(x.id,"A tool under: " + x.title + (x.lane==="main" ? "" : " (" + laneName(x.lane) + ")"))).join("");
+  $("fSide").value = s?.lane === "tool" ? "__solo" : s?.side_of || "";
+  $("sideWrap").hidden = !!s && current.some(x=>x.side_of===s.id);
+  $("fMore").open = page === "tools"; // tools need their link straight away
+  $("fMore").hidden = !s && page !== "tools";
+  // adding: only the name is shown, the placing choices sit under More options
+  const place = [$("fLane").closest("label"), $("newLaneWrap"), $("fAfter").closest("label"), $("sideWrap")];
+  if (s) $("fMore").before(...place); else $("fMore").querySelector("summary").after(...place);
+  sideFields();
+  $("dlg").showModal();
+}
+
+async function reload() {
+  if (demo) return render([...DEMO].sort((a,b)=>a.sort-b.sort));
+  const { data, error } = await db.from("fish_steps").select("*").order("sort");
+  if (error) throw error;
+  render(data);
+}
+
+const uniq = a => [...new Set(a)];
+// take a step out of the chain: whoever pointed to it now points where it pointed
+function bridge(id) {
+  const out = targets(id), changed = [];
+  current.forEach(p => {
+    if (p.id === id) return;
+    const t = targets(p.id), me = current.find(x => x.id === id);
+    if (t.includes(id) && (p.nxt || me.nxt)) p.nxt = uniq(t.filter(x => x !== id).concat(out)).filter(x => x !== p.id);
+    else if (p.nxt?.includes(id)) p.nxt = p.nxt.filter(x => x !== id);
+    else return;
+    changed.push(p);
+  });
+  return changed;
+}
+const snapshot = () => JSON.parse(JSON.stringify(current));
+// Undo for add / move / delete: put this page back as it was
+const restore = (old, page) => async () => {
+  const ids = new Set(old.map(x => x.id));
+  const extra = all.filter(x => pageOf(x) === page && !ids.has(x.id)).map(x => x.id);
+  if (demo) DEMO.splice(0, DEMO.length, ...DEMO.filter(x => pageOf(x) !== page), ...JSON.parse(JSON.stringify(old)));
+  else { const { error } = await db.from("fish_steps").upsert(old); if (error) throw error; await removeRows(extra); }
+  await reload();
+};
+
+async function saveStep() {
+  const choice = $("fLane").value, isNew = choice === "__new" || choice === "__sep";
+  const lane = isNew ? (choice === "__sep" ? "~" : "") + ($("fNewLane").value.trim() || "column") + "-" + Date.now() : choice;
+  const parent = current.find(x=>x.id === $("fSide").value);
+  const solo = $("fSide").value === "__solo";
+  const after = parent || current.find(x=>x.id === $("fAfter").value);
+  const owner = target && page !== "tools" ? target.owner || "" : $("fOwner").value.trim();
+  if (key() !== "order" && !has("page")) throw new Error("Run the SQL update in Supabase first.");
+  const viewers = target?.viewers || after?.viewers || current[0]?.viewers || all.find(x=>guideOf(x)===guide)?.viewers || [me];
+  const row = {
+    id: target?.id || "s" + Date.now(), sort: 0, title: $("fTitle").value.trim(), note: $("fNote").value.trim(),
+    done_when: $("fDone").value.trim(), lane: solo ? "tool" : parent?.lane ?? (lane === "tool" ? "main" : lane), side_of: parent?.id ?? null, is_tool: solo || !!parent || (target?.lane !== "tool" && (target?.is_tool ?? false)),
+    ...(owner || has("owner") ? { owner } : {}), ...(has("page") ? { page: key() } : {}),
+    sop: $("fSop").value.split("\n").map(x=>x.trim()).filter(Boolean), link: readLinks($("fLinks")), viewers
+  };
+  if (has("icon")) row.icon = target?.icon ?? null;
+  if (has("nxt")) row.nxt = target?.nxt ?? null;
+  if (has("x")) Object.assign(row, { x: target?.x ?? null, y: target?.y ?? null });
+  const old = snapshot(), page0 = key();
+  const moved = target && (row.lane.startsWith("~") !== target.lane.startsWith("~") || (row.lane === "tool") !== (target.lane === "tool") || row.side_of !== (target.side_of ?? null) || $("fAfter").value !== startAfter);
+  const free = !target && page !== "tools" && has("nxt"); // a new card starts unconnected
+  if (free) {
+    current.filter(p => !p.side_of && p.lane !== "tool").forEach(p => { if (!p.nxt) p.nxt = targets(p.id); });
+    row.nxt = [];
+  } else if (has("nxt")) {
+    if (moved) { bridge(target.id); row.nxt = null; if (has("x")) row.x = row.y = null; }
+    const a = !parent && !solo && (!target || moved) && current.find(x => x.id === $("fAfter").value);
+    if (a && a.nxt) {
+      const rest = a.nxt.filter(t => t !== row.id);
+      if (rest.length === 1 && a.lane === row.lane) { row.nxt = rest; a.nxt = [row.id]; }
+      else a.nxt = uniq(rest.concat(row.id));
+    }
+  }
+  // put the step in its new place, then renumber everything
+  const list = current.filter(x => x.id !== row.id);
+  list.splice(solo ? list.length : after ? list.findIndex(x=>x.id===after.id) + 1 : 0, 0, row);
+  const rows = list.map((x,i) => ({ ...x, sort:(i+1)*10 }));
+  if (demo) DEMO.splice(0, DEMO.length, ...DEMO.filter(x=>pageOf(x)!==key()), ...rows);
+  else for (const r of rows) {
+    const was = old.find(x => x.id === r.id);
+    const diff = was ? Object.fromEntries(Object.entries(r).filter(([k,v]) => JSON.stringify(v) !== JSON.stringify(was[k]))) : r;
+    if (!Object.keys(diff).length) continue;
+    const { data, error } = was ? await db.from("fish_steps").update(diff).eq("id", r.id).select() : await db.from("fish_steps").insert(r).select();
+    if (error || !data.length) throw new Error(error?.message || "Not saved. Check that this account can edit.");
+  }
+  await reload();
+  if (free && has("x")) await showAtTop(row.id);
+  undos.push(restore(old, page0)); showBar();
+}
+
+// put a new card at the top left of the screen, where it is easy to find and drag
+async function showAtTop(id) {
+  const c = current.find(x => x.id === id), n = nodeOf(id);
+  if (!c || !n) return;
+  const from = n.getBoundingClientRect(), view = $("flow").getBoundingClientRect();
+  const x = Math.round((c.x || 0) + (view.left + 24 - from.left) / scale);
+  const y = Math.round((c.y || 0) + (view.top + 24 - from.top) / scale);
+  Object.assign(c, { x, y });
+  if (!demo) { const { error } = await db.from("fish_steps").update({ x, y }).eq("id", id); if (error) alert(error.message); }
+  draw();
+}
+
+async function removeStep(s) {
+  if (current.some(x=>x.side_of===s.id)) return alert("Delete the helper items inside this step first.");
+  if (!confirm(`Delete "${s.title}"?`)) return;
+  const old = snapshot(), page0 = key();
+  if (demo) DEMO.splice(DEMO.findIndex(x=>x.id===s.id), 1);
+  else { const { error } = await db.from("fish_steps").delete().eq("id", s.id); if (error) return alert(error.message); }
+  const changed = bridge(s.id);
+  if (!demo) for (const p of changed) {
+    const { error } = await db.from("fish_steps").update({ nxt: p.nxt }).eq("id", p.id);
+    if (error) { alert("Deleted, but an arrow was not saved. " + error.message); break; }
+  }
+  await reload();
+  undos.push(restore(old, page0)); showBar();
+}
+
+$("edit").onclick = () => {
+  editing = !editing;
+  $("edit").classList.toggle("active", editing);
+  $("edit").textContent = editing ? "Done editing" : "Edit";
+  $("guideTools").hidden = !editing;
+  draw();
+  mergeShared(); // also fixes cards that were joined earlier
+};
+$("guideTools").onclick = async e => { const action = e.target.dataset.g; if (action) try { await changeGuide(action); } catch (err) { alert(err.message); } };
+$("guide").onchange = e => { guide = e.target.value; page = "order"; pos = {x:0,y:0}; draw(); };
+$("addStep").onclick = () => openForm(null);
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { pos = {x:0,y:0}; page = b.dataset.page; draw(); scrollTo(0,0); } };
+$("flow").onclick = e => {
+  if (e.target.closest("a")) return;
+  const b = e.target.closest("button,.node"); if (!b) return;
+  if (b.dataset.open) openDetail(b.closest(".node") || b);
+  if (b.dataset.page) { pos = {x:0,y:0}; page = b.dataset.page; draw(); }
+  if ("close" in b.dataset) closeDetail();
+  if ("add" in b.dataset) openForm(null);
+  if (b.dataset.edit) openForm(current.find(x=>x.id===b.dataset.edit));
+  if (b.dataset.del) removeStep(current.find(x=>x.id===b.dataset.del));
+};
+// drag with the middle button (or drag empty space) to move the chart; the wheel moves it too
+let pos = {x:0,y:0}, drag = null, zoom = null, scale = 1, anchorEl = null; // zoom null = fit the whole chart
+// moves and scales the chart; it can never be dragged further than needed to see its edges
+function movePan(dx,dy) {
+  const view = $("flow"), pan = view.querySelector(".pan");
+  if (!pan || !view.clientHeight) return;
+  const columns = Math.max(1, ...[...pan.querySelectorAll(".branches")].map(b=>b.children.length));
+  const lines = pan.querySelectorAll(".sep").length;
+  const width = (pan.querySelector(".cols>.flow") ? Math.max(760, columns * 322) : 0) + lines * 460 || 760;
+  pan.style.width = width + "px";
+  const vw = view.clientWidth, vh = view.clientHeight;
+  scale = zoom ?? Math.max(.2, Math.min(1, vw / width, vh / pan.offsetHeight));
+  const card = pan.contains(side);
+  if (card) side.style.transform = `scale(${1/scale})`; // the card stays readable at any zoom
+  const w = width * scale, h = Math.max(pan.offsetHeight * scale, card ? side.offsetTop * scale + side.offsetHeight : 0);
+  // drag freely; only stop when the chart is about to leave the screen completely
+  const clamp = (v,size,view) => { const keep = Math.min(150, size, view); return Math.max(keep - size, Math.min(view - keep, v)); };
+  const baseX = (vw - w) / 2;
+  const x = clamp(baseX + pos.x + dx, w, vw), y = clamp(pos.y + dy, h, vh);
+  pos = { x: x - baseX, y };
+  pan.style.transform = `translate(${x}px,${y}px) scale(${scale})`;
+  $("level").textContent = Math.round(scale * 100) + "%";
+}
+// puts the open card just under its step, inside the screen
+function placeCard() {
+  const view = $("flow"), pan = view.querySelector(".pan");
+  if (!pan || !pan.contains(side) || !anchorEl?.isConnected) return;
+  side.style.width = Math.min(420, view.clientWidth - 8) + "px";
+  side.style.transformOrigin = "50% 0";
+  side.style.transform = `scale(${1/scale})`;
+  const at = anchorEl.getBoundingClientRect(), box = pan.getBoundingClientRect(), screen = view.getBoundingClientRect();
+  const half = side.offsetWidth / 2;
+  const centre = Math.max(screen.left + half + 4, Math.min(screen.right - half - 4, at.left + at.width / 2));
+  side.style.left = ((centre - box.left) / scale - half) + "px";
+  side.style.top = ((at.bottom - box.top) / scale + 6) + "px";
+}
+// zoom around a point on screen (the middle of the chart if none is given)
+function zoomTo(value, px, py) {
+  const view = $("flow"), box = view.getBoundingClientRect();
+  if (!view.querySelector(".pan")) return;
+  const old = scale, cx = (px ?? box.left + box.width/2) - box.left, cy = (py ?? box.top + box.height/2) - box.top;
+  const width = view.querySelector(".pan").offsetWidth;
+  const left = (box.width - width*old)/2 + pos.x, localX = (cx - left)/old, localY = (cy - pos.y)/old;
+  zoom = value === null ? null : Math.max(.2, Math.min(2, value));
+  if (zoom === null) pos = {x:0,y:0};
+  else pos = { x: cx - localX*zoom - (box.width - width*zoom)/2, y: cy - localY*zoom };
+  movePan(0,0); placeCard(); movePan(0,0);
+}
+$("zoom").onclick = e => {
+  const z = e.target.dataset.z;
+  if (z) zoomTo(z === "fit" ? null : z === "100" ? 1 : scale * (z === "in" ? 1.2 : 1/1.2));
+};
+new ResizeObserver(() => { movePan(0,0); drawWires(); placeCard(); }).observe($("flow"));
+$("flow").addEventListener("pointerdown", e => {
+  if (page === "tools" || e.button > 1 || (e.button === 0 && e.target.closest("button,a,.node,#side"))) return;
+  e.preventDefault();
+  drag = {x:e.clientX, y:e.clientY};
+  $("flow").setPointerCapture(e.pointerId);
+  $("flow").classList.add("dragging");
+});
+$("flow").addEventListener("pointermove", e => {
+  if (!drag) return;
+  movePan(e.clientX - drag.x, e.clientY - drag.y);
+  drag = {x:e.clientX, y:e.clientY};
+});
+["pointerup","pointercancel"].forEach(type => $("flow").addEventListener(type, () => { drag = null; $("flow").classList.remove("dragging"); }));
+$("flow").addEventListener("mousedown", e => { if (e.button === 1 && page !== "tools") e.preventDefault(); });
+$("flow").addEventListener("wheel", e => {
+  if (page === "tools") return;
+  if (e.ctrlKey) { e.preventDefault(); return zoomTo(scale * (e.deltaY < 0 ? 1.1 : 1/1.1), e.clientX, e.clientY); }
+  if (e.target.closest("textarea")) return;
+  e.preventDefault(); movePan(-e.deltaX, -e.deltaY);
+}, {passive:false});
+$("flow").addEventListener("dblclick", e => { if (page !== "tools" && !e.target.closest("button,a,.node,#side")) zoomTo(null); });
+function sideFields() { for (const id of ["fLane","fAfter"]) $(id).closest("label").hidden = !!$("fSide").value; }
+$("fSide").onchange = () => { sideFields(); if ($("fSide").value) $("fMore").open = true; }; // a tool needs its link
+$("fLane").onchange = () => {
+  fillAfter();
+  $("newLaneWrap").hidden = !["__new","__sep"].includes($("fLane").value);
+  $("fNewLane").required = !$("newLaneWrap").hidden;
+  $("newLaneWrap").firstChild.textContent = $("fLane").value === "__sep" ? "Line name" : "New column name";
+};
+$("cancel").onclick = () => $("dlg").close();
+$("stepForm").onsubmit = async e => {
+  e.preventDefault(); $("save").disabled = true;
+  try { await saveStep(); $("dlg").close(); } catch (err) { alert(err.message); }
+  $("save").disabled = false;
+};
+
+async function show(email) {
+  let steps;
+  if (demo) {
+    // RT flow is not built yet, so only the NBT account has steps
+    const shared = DEMO.filter(m=>m.page==="_guide" && m.viewers?.includes(email)).map(m=>m.id.slice(6));
+    steps = email === "nbt@demo.com" ? DEMO : DEMO.filter(x=>(shared.length && SHARED.includes(x.page)) || shared.includes(x.page==="_guide" ? x.id.slice(6) : guideOf(x)));
+  }
+  else {
+    const { data, error } = await db.from("fish_steps").select("*").order("sort");
+    if (error) { $("msg").textContent = error.message; return; }
+    steps = data;
+  }
+  $("login").hidden = true; $("app").hidden = false;
+  me = email;
+  canEdit = demo ? email === "nbt@demo.com" : !!(await db.from("fish_editors").select("email").eq("email", email).maybeSingle()).data;
+  $("edit").hidden = !canEdit;
+  $("who").textContent = email;
+  render(steps);
+  $("who").textContent = email;
+  $("login").hidden = true; $("app").hidden = false;
+}
+
+$("login").onsubmit = async e => {
+  e.preventDefault(); $("msg").textContent = "";
+  const email = $("email").value.trim().toLowerCase();
+  if (demo) return show(email);
+  const { error } = await db.auth.signInWithPassword({ email, password: $("password").value });
+  if (error) $("msg").textContent = error.message; else show(email);
+};
+$("out").onclick = async () => { if (!demo) await db.auth.signOut(); location.reload(); };
+if (demo) $("demoNote").hidden = false;
+else db.auth.getSession().then(({data}) => data.session && show(data.session.user.email));
+</script>
+</body>
+</html>
